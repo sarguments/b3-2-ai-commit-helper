@@ -1,0 +1,4 @@
+schema: spec-driven
+context: |
+  Codyssey B3-2: Python 3.10+ 표준 라이브러리, Git 읽기 전용, 한국어 CLI.
+  테스트에서는 합성 Git 변경과 가짜 HTTPS 연결만 사용한다.
