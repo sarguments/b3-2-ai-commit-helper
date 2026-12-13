@@ -1,4 +1,4 @@
-"""Git 변경을 읽기만 한다. 요청과 로그 모두에서 민감정보가 드러나지 않게 한다."""
+"""Git 변경을 읽고 요청과 로그에 넣을 내용을 알려진 민감정보 패턴과 API 키 기준으로 걸러낸다"""
 
 import os
 import re
@@ -25,11 +25,12 @@ SECRET_VALUE = re.compile(
 
 
 def printable(value):
+    """표시할 수 없는 문자를 공백으로 바꾼다"""
     return "".join(c if c.isprintable() else " " for c in value)
 
 
 def mask(line, key):
-    """문자열을 자르기 전에 줄 전체를 검사해 민감정보 패턴이 중간에서 끊겨 누락되는 일을 막는다."""
+    """문자열을 자르기 전에 줄 전체를 검사해 민감정보 패턴이 중간에서 끊겨 누락되는 일을 막는다"""
     if SECRET_LINE.search(line) or PRIVATE_BLOCK.search(line):
         return "[REDACTED]"
     if key:
@@ -38,6 +39,7 @@ def mask(line, key):
 
 
 def allowed(path, key):
+    """전송 범위를 벗어나거나 민감한 값을 포함한 경로를 거절한다"""
     return (
         0 < len(path) <= 256
         and path.isprintable()
@@ -47,7 +49,8 @@ def allowed(path, key):
 
 
 def run_git(*args):
-    # 다른 저장소로 바뀌거나 입력 요청이 뜨고 API 키가 Git에 상속되는 일을 막는다.
+    # 다른 저장소로 바뀌거나 입력 요청이 뜨고 API 키가 Git에 상속되는 일을 막는다
+    """제한된 환경으로 Git을 실행하고 표준 출력 바이트를 반환한다. 실패는 ValueError로 바꾼다"""
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "TMPDIR", "SYSTEMROOT")}
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
@@ -67,6 +70,7 @@ def run_git(*args):
 
 
 def git(*args):
+    """현재 폴더의 .git과 작업 트리만 대상으로 Git을 실행한다"""
     return run_git(
         "--git-dir=.git", "--work-tree=.", "--literal-pathspecs",
         "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
@@ -75,7 +79,7 @@ def git(*args):
 
 
 def preflight():
-    """status와 diff 전에 간접 설정이나 외부 프로그램을 실행할 수 있는 설정을 거부한다."""
+    """status와 diff 전에 간접 설정이나 외부 프로그램을 실행할 수 있는 설정을 거부한다"""
     metadata = Path(".git")
     if metadata.is_symlink() or not metadata.is_dir():
         raise ValueError("일반 .git 디렉터리가 있는 Git 프로젝트 루트에서 실행하세요.")
@@ -87,8 +91,8 @@ def preflight():
         if alternate.exists() or alternate.is_symlink():
             raise ValueError("별도 Git worktree 설정은 지원하지 않습니다.")
 
-    # Git 문법으로 지정한 설정 파일만 읽는다. 저장소 탐색·다른 설정 포함·객체 가져오기는 하지 않는다.
-    # 설정값을 읽지 않고 항목 이름만 확인한다.
+    # Git 문법으로 지정한 설정 파일만 읽는다. 저장소 탐색·다른 설정 포함·객체 가져오기는 하지 않는다
+    # 설정값을 읽지 않고 항목 이름만 확인한다
     keys = run_git("--git-dir=/dev/null", "config", "--file=.git/config", "--no-includes",
                    "--null", "--name-only", "--list").lower().split(b"\0")
     for key in keys:
@@ -110,6 +114,7 @@ class Budget:
     limited: bool = False
 
     def diff(self, path, staged, key):
+        """파일 차이에서 민감정보를 가리고, 반환한 분량만큼 공용 줄·문자 한도를 줄인다"""
         if not self.lines or not self.chars:
             self.limited = True
             return ""
@@ -139,6 +144,7 @@ class Budget:
 
 
 def collect(safe_mode, key):
+    """파일별 스테이징·작업 트리 변경, 전체 변경 건수, 생략 여부를 반환한다"""
     preflight()
     status = git("status", "--porcelain=v1", "-z", "--no-renames",
                  "--ignore-submodules=all", "--untracked-files=normal")

@@ -1,4 +1,4 @@
-"""코디세이 B3-2. Git 변경 요약을 확인한 뒤 커밋·PR 초안을 요청한다."""
+"""코디세이 B3-2. Git 변경 요약을 확인한 뒤 커밋·PR 초안을 요청한다"""
 
 import argparse
 import json
@@ -12,11 +12,13 @@ from git_input import collect, mask
 
 class Parser(argparse.ArgumentParser):
     def error(self, message):
-        # 기본 오류 메시지는 알 수 없는 옵션을 그대로 출력해 인증정보가 드러날 수 있다.
+        # 기본 오류 메시지는 알 수 없는 옵션을 그대로 출력해 인증정보가 드러날 수 있다
+        """원래 인자를 노출하지 않는 오류 메시지로 실행을 중단한다"""
         super().error("잘못된 옵션 또는 인수입니다. --help를 확인하세요. 키는 AI_API_KEY로만 설정합니다.")
 
 
 def options():
+    """명령행 옵션을 읽고 모델 이름·출력 한도·설명 길이를 확인한다"""
     parser = Parser(
         description="Git 변경으로 커밋·PR 초안 작성. 기본은 API 요청 본문 미리보기입니다.",
         allow_abbrev=False,
@@ -44,6 +46,7 @@ def options():
 
 
 def main():
+    """기본은 요청만 미리 보고, 명시한 경우에만 API를 호출해 초안을 출력한다"""
     calls = 0
     try:
         args = options()

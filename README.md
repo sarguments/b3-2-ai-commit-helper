@@ -4,7 +4,9 @@
 
 로봇 제어 코드의 작은 변경을 예시로 연습할 수 있다. 실습에는 공개 가능한 예제 데이터만 쓴다.
 
-**남은 확인:** 민감정보 없는 예제 변경으로 실제 API를 호출해 커밋 메시지와 PR 초안이 나오는지 확인한다.
+**시작점:** [`main.py`](main.py)가 실행 진입점이다. 아래 미리보기부터 확인한다.
+
+**검증 상태:** 민감정보 없는 예제 변경으로 실제 API를 호출해 커밋 메시지와 PR 초안이 나오는지 확인한다.
 
 ## 주요 파일과 폴더
 
@@ -52,19 +54,19 @@ fix: 빈 이름 처리
 
 ## 내 변경 검토하기
 
-**검토할 Git 프로젝트 루트**에서 실행한다. 신뢰하는 로컬 저장소에서 사용하고 실행 중 Git 설정을 바꾸지 않는다.
-
-```sh
-python3 -B main.py commit --safe-mode
-python3 -B main.py pr --why '빈 이름이 저장됨' --requirements '기존 오류 코드 유지' --safe-mode
-```
-
-다른 저장소를 검토하려면 도구의 저장소 루트에서 시작해 아래 경로를 실제 대상으로 바꾼다. 이 예시는 미리보기만 한다.
+도구 저장소 루트에서 시작한다. `helper`는 이 도구의 실행 파일이고, `target_repo`는 변경을 읽을 저장소의 경로다. 같은 저장소를 검토하려면 `target_repo="$(pwd -P)"`를 사용한다. 대상은 신뢰하는 로컬 저장소로 제한하고 실행 중 Git 설정을 바꾸지 않는다.
 
 ```sh
 helper="$(pwd -P)/main.py"
-cd "/path/to/target-repo" && python3 -B "$helper" commit --safe-mode
+target_repo="/path/to/target-repo"
+(
+  cd "$target_repo" || exit 1
+  python3 -B "$helper" commit --safe-mode
+  python3 -B "$helper" pr --why '빈 이름이 저장됨' --requirements '기존 오류 코드 유지' --safe-mode
+)
 ```
+
+이 예시는 미리보기만 한다. 괄호 안에서만 검토 대상 폴더로 이동하므로 실행이 끝나면 원래 폴더에 남는다.
 
 - `git status`에서 표시한 첫 글자는 스테이징 영역, 둘째 글자는 작업 트리 상태다. `git diff --cached`와 `git diff`를 구분하므로 커밋에 넣지 않을 수정이 섞이지 않았는지 확인한다.
 - `??`는 미추적 파일이나 디렉터리다. 경로만 포함하고 내용은 읽지 않는다. 이름 변경은 삭제와 추가로 보며 하위 모듈은 제외한다. 이미 커밋한 브랜치 간 차이는 수집하지 않는다.
@@ -74,7 +76,7 @@ cd "/path/to/target-repo" && python3 -B "$helper" commit --safe-mode
 
 ## 승인된 API로 초안 받기
 
-키는 `AI_API_KEY` 환경변수로만 설정한다. 키를 코드, 인수, 화면 캡처, Git 파일에 넣지 않는다. 다음은 Bash 또는 zsh용 예다. 주소는 예시 전용이며, 조직이 허용한 **전체 HTTPS 경로**로 바꾼 뒤 실행한다. 해당 서버에 키와 코드가 전달되므로 같은 서비스의 키인지 먼저 확인한다.
+키는 `AI_API_KEY` 환경변수로만 설정한다. 키를 코드, 인수, 화면 캡처, Git 파일에 넣지 않는다. 다음은 Bash 또는 zsh용 예다. 주소는 예시 전용이며, 조직이 허용한 **전체 HTTPS 경로**로 바꾼 뒤 실행한다. 해당 서버에 키와 코드가 전달되므로 같은 서비스의 키인지 먼저 확인한다. 위에서 `helper`와 `target_repo`를 설정한 같은 터미널에서 이어서 실행한다.
 
 ```sh
 printf 'API key: '
@@ -84,10 +86,13 @@ export AI_API_KEY
 endpoint='https://draft.example.invalid/v1/chat/completions'
 
 # 각 명령은 별도의 유료 요청이 될 수 있다. 필요한 명령만 실행한다.
-python3 -B main.py commit --safe-mode --send --endpoint "$endpoint"
-python3 -B main.py pr --why '빈 이름이 저장됨' --requirements '기존 오류 코드 유지' \
-  --safe-mode --send --endpoint "$endpoint" \
-  --model gpt-4o-mini --temperature 0.2 --max-tokens 800
+(
+  cd "$target_repo" || exit 1
+  python3 -B "$helper" commit --safe-mode --send --endpoint "$endpoint"
+  python3 -B "$helper" pr --why '빈 이름이 저장됨' --requirements '기존 오류 코드 유지' \
+    --safe-mode --send --endpoint "$endpoint" \
+    --model gpt-4o-mini --temperature 0.2 --max-tokens 800
+)
 
 unset AI_API_KEY
 ```
