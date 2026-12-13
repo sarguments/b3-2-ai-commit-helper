@@ -1,4 +1,4 @@
-"""Run the public entry point with real disposable Git data and NO network."""
+"""임시 Git 저장소에서 실제 진입점을 실행하되 네트워크는 사용하지 않는다."""
 
 import io
 import json
@@ -40,7 +40,7 @@ class Fixture(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(temp.name)
-        self.key = secrets.token_hex(16)  # Only a random marker for this local test.
+        self.key = secrets.token_hex(16)  # 이 로컬 테스트에서만 쓰는 임의 표식이다.
         environment = {
             "PATH": os.environ["PATH"],
             "HOME": temp.name,
@@ -61,7 +61,7 @@ class Fixture(unittest.TestCase):
         return subprocess.check_output(["git", *args], stderr=subprocess.PIPE)
 
     def cli(self, *args, status=200, draft=DRAFT, body=None, fault=None):
-        """Patch at the transport boundary; preserve all serialization and parsing."""
+        """통신 부분만 대역으로 바꾸고 요청 변환과 응답 해석은 실제 코드를 사용한다."""
         output, errors = io.StringIO(), io.StringIO()
         argv = [str(ROOT / "main.py"), *args]
         with (

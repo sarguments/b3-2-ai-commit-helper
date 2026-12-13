@@ -1,4 +1,4 @@
-"""Reproduce the documentation examples using only an isolated fixture."""
+"""격리된 테스트 데이터로만 문서 예제를 재현한다."""
 
 from tests.test_cli import Fixture, SEND
 

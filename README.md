@@ -1,8 +1,17 @@
 # Git 변경으로 커밋·PR 초안 쓰기
 
-`commit`은 한 줄 제목과 핵심 변경을, `pr`은 제목과 Why / What / How to Test를 만든다. **기본 실행은 전송할 JSON만 보여 준다.** 실제 초안을 받으려면 API 키와 승인한 HTTPS 주소, `--send`가 모두 필요하다. 이 도구는 커밋, 푸시, PR 등록을 하지 않는다.
+`commit`은 한 줄 제목과 핵심 변경을, `pr`은 제목과 Why / What / How to Test를 만든다. PR(Pull Request)은 다른 브랜치의 변경을 검토하고 합쳐 달라는 요청이다. **기본 실행은 API에 보낼 JSON(데이터를 구조화한 텍스트)만 보여 준다.** 실제 초안을 받으려면 API 키와 승인한 HTTPS 주소, `--send`가 모두 필요하다. 이 도구는 커밋, 푸시, PR 등록을 하지 않는다.
 
 로봇 제어 코드의 작은 변경을 예시로 연습할 수 있다. 실습에는 공개 가능한 예제 데이터만 쓴다.
+
+**남은 확인:** 민감정보 없는 예제 변경으로 실제 API를 호출해 커밋 메시지와 PR 초안이 나오는지 확인한다.
+
+## 주요 파일과 폴더
+
+- [`main.py`](main.py): `commit`과 `pr` 명령을 받는 실행 진입점이다.
+- [`git_input.py`](git_input.py): 로컬 Git의 diff(변경 전후의 차이)를 읽고 보낼 범위를 줄이며 민감정보를 가린다.
+- [`draft_api.py`](draft_api.py): API 요청을 보내고 응답 형식을 검증한다.
+- [`tests/`](tests/): 네트워크 없이 실행하는 예제와 테스트를 둔다.
 
 ## 키 없이 먼저 실행하기
 
@@ -43,11 +52,18 @@ fix: 빈 이름 처리
 
 ## 내 변경 검토하기
 
-**검토할 Git 프로젝트 루트**에서 실행한다. 다른 프로젝트라면 아래 `main.py`의 위치만 이 도구의 절대 경로로 바꾼다. 신뢰하는 로컬 저장소에서 사용하고 실행 중 Git 설정을 바꾸지 않는다.
+**검토할 Git 프로젝트 루트**에서 실행한다. 신뢰하는 로컬 저장소에서 사용하고 실행 중 Git 설정을 바꾸지 않는다.
 
 ```sh
 python3 -B main.py commit --safe-mode
 python3 -B main.py pr --why '빈 이름이 저장됨' --requirements '기존 오류 코드 유지' --safe-mode
+```
+
+다른 저장소를 검토하려면 도구의 저장소 루트에서 시작해 아래 경로를 실제 대상으로 바꾼다. 이 예시는 미리보기만 한다.
+
+```sh
+helper="$(pwd -P)/main.py"
+cd "/path/to/target-repo" && python3 -B "$helper" commit --safe-mode
 ```
 
 - `git status`에서 표시한 첫 글자는 스테이징 영역, 둘째 글자는 작업 트리 상태다. `git diff --cached`와 `git diff`를 구분하므로 커밋에 넣지 않을 수정이 섞이지 않았는지 확인한다.

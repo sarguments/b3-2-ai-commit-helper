@@ -1,4 +1,4 @@
-"""Bound private file families, hostile text and input-error diagnostics."""
+"""민감 파일 분류, 악의적인 문자열, 입력 오류 메시지의 경계를 검증한다."""
 
 import contextlib
 import io

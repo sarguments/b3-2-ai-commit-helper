@@ -1,4 +1,4 @@
-"""Read-only Git snapshots. Keep private data out of both prompts and logs."""
+"""Git 변경을 읽기만 한다. 요청과 로그 모두에서 민감정보가 드러나지 않게 한다."""
 
 import os
 import re
@@ -29,7 +29,7 @@ def printable(value):
 
 
 def mask(line, key):
-    """Check whole lines before clipping so a truncated prefix cannot evade a rule."""
+    """문자열을 자르기 전에 줄 전체를 검사해 민감정보 패턴이 중간에서 끊겨 누락되는 일을 막는다."""
     if SECRET_LINE.search(line) or PRIVATE_BLOCK.search(line):
         return "[REDACTED]"
     if key:
@@ -47,7 +47,7 @@ def allowed(path, key):
 
 
 def run_git(*args):
-    # Avoid accidental redirection to another repo, prompts and API-key inheritance.
+    # 다른 저장소로 바뀌거나 입력 요청이 뜨고 API 키가 Git에 상속되는 일을 막는다.
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "TMPDIR", "SYSTEMROOT")}
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
@@ -75,7 +75,7 @@ def git(*args):
 
 
 def preflight():
-    """Reject indirect config and active local providers before status/diff."""
+    """status와 diff 전에 간접 설정이나 외부 프로그램을 실행할 수 있는 설정을 거부한다."""
     metadata = Path(".git")
     if metadata.is_symlink() or not metadata.is_dir():
         raise ValueError("일반 .git 디렉터리가 있는 Git 프로젝트 루트에서 실행하세요.")
@@ -87,8 +87,8 @@ def preflight():
         if alternate.exists() or alternate.is_symlink():
             raise ValueError("별도 Git worktree 설정은 지원하지 않습니다.")
 
-    # Parse just the explicit file with Git's grammar, without repository discovery,
-    # config inclusion, or fetching any objects. Only read the names, never values.
+    # Git 문법으로 지정한 설정 파일만 읽는다. 저장소 탐색·다른 설정 포함·객체 가져오기는 하지 않는다.
+    # 설정값을 읽지 않고 항목 이름만 확인한다.
     keys = run_git("--git-dir=/dev/null", "config", "--file=.git/config", "--no-includes",
                    "--null", "--name-only", "--list").lower().split(b"\0")
     for key in keys:

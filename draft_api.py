@@ -1,4 +1,4 @@
-"""Build a Chat Completions request; parse untrusted responses into plain drafts."""
+"""Chat Completions 요청을 만들고 서버 응답을 검사해 초안 문자열로 바꾼다."""
 
 import http.client
 import json
@@ -91,6 +91,7 @@ def generate(target, body, key):
         raise ValueError("API 네트워크 연결 실패: 주소와 연결 상태를 확인하세요.") from None
     finally:
         connection.close()
+    # 잘렸거나 형식이 다른 응답은 초안으로 출력하지 않는다.
     try:
         choice = json.loads(raw.decode("utf-8"))["choices"][0]
         if choice.get("finish_reason") not in (None, "stop"):

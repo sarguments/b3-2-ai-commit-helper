@@ -1,4 +1,4 @@
-"""Regression cases from independent review. No filter command or network exists."""
+"""독립 검토에서 찾은 문제의 재발을 확인한다. 필터 명령이나 네트워크는 사용하지 않는다."""
 
 import subprocess
 from pathlib import Path
@@ -9,7 +9,7 @@ from tests.test_cli import ENDPOINT, Fixture
 
 class ReviewTests(Fixture):
     def guard_git_reads(self, *flags):
-        # Permit only the harmless config parser. Never let status/diff run on this metadata.
+        # 설정을 읽는 호출만 허용한다. 이 설정으로 status나 diff는 실행하지 않는다.
         original = subprocess.run
         commands = []
 

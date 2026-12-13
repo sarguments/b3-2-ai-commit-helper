@@ -1,4 +1,4 @@
-"""Codyssey B3-2: review a Git summary before asking for a draft."""
+"""코디세이 B3-2. Git 변경 요약을 확인한 뒤 커밋·PR 초안을 요청한다."""
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from git_input import collect, mask
 
 class Parser(argparse.ArgumentParser):
     def error(self, message):
-        # The default message echoes unrecognized flags, possibly including credentials.
+        # 기본 오류 메시지는 알 수 없는 옵션을 그대로 출력해 인증정보가 드러날 수 있다.
         super().error("잘못된 옵션 또는 인수입니다. --help를 확인하세요. 키는 AI_API_KEY로만 설정합니다.")
 
 
