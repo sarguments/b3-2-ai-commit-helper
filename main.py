@@ -69,6 +69,10 @@ def main():
         if limited:
             print("[주의] 보호 규칙 또는 크기 제한으로 일부 입력을 생략했습니다.", file=sys.stderr)
 
+        if args.send and lines == 0:
+            print("보낼 diff가 없습니다. 새 파일은 내용을 확인한 뒤 필요한 파일만 스테이징하세요.")
+            return 0
+
         request = make_request(args, files, limited, key)
         body = json.dumps(request, ensure_ascii=False).encode("utf-8")
         if not args.send:

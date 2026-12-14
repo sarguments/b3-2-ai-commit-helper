@@ -130,6 +130,21 @@ class GitTests(Fixture):
         self.assertIn("0회", self.log)
         self.connection.assert_not_called()
 
+    def test_only_untracked_files_stay_in_preview_without_sending(self):
+        self.git("add", "--", str(self.file))
+        self.git("-c", "user.email=test@example.invalid", "-c", "user.name=Fixture",
+                 "commit", "-qm", "local fixture")
+        Path("new.txt").write_text("new content")
+        files = context(self.preview())["files"]
+        self.assertEqual(files, [{"path": "new.txt", "status": "??",
+                                  "staged": "", "unstaged": ""}])
+        for command in ("commit", "pr"):
+            with self.subTest(command=command):
+                self.assertEqual(self.cli(command, *SEND), 0, self.log)
+                self.connection.assert_not_called()
+                self.assertIn("보낼 diff가 없습니다", self.log)
+                self.assertIn("0회", self.err)
+
     def test_subdirectory_and_non_repository_fail(self):
         Path("src").mkdir()
         os.chdir("src")
