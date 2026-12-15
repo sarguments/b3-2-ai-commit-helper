@@ -163,3 +163,76 @@ python3 -B -m unittest discover -s tests -v
 ```
 
 로컬 테스트는 합성 파일과 가짜 HTTPS 연결만 사용한다. 실제 서버의 지원 모델·응답 품질·과금과 GitHub 업로드 여부는 이 테스트로 확인하지 않는다.
+
+### 실제 API 확인 (2026-12-15)
+
+코디세이 Public API의 OpenAI 호환 주소로 `commit`과 `pr`을 각각 한 번 호출했다. 오류 경로 두 가지도 함께 확인했다.
+
+**1. 입력으로 쓸 변경 만들기.** 임시 저장소에 함수 하나를 커밋한 뒤, 이름 공백을 지우고 빈 이름을 거부하는 수정을 스테이징한다.
+
+```sh
+helper="$(pwd -P)/main.py"
+practice="$(mktemp -d)"
+cd "$practice"
+git init -q -b main
+printf 'def greet(name):\n    return f"안녕하세요, {name}님"\n' > greet.py
+git add greet.py
+git -c user.name=practice -c user.email=practice@example.invalid commit -qm "Add greet"
+printf 'def greet(name):\n    name = name.strip()\n    if not name:\n        raise ValueError("이름을 입력하세요")\n    return f"안녕하세요, {name}님"\n' > greet.py
+git add greet.py
+```
+
+**2. 실제 호출.** 키는 화면에 보이지 않게 입력한다.
+
+```sh
+printf 'API key: '; read -rs AI_API_KEY; printf '\n'; export AI_API_KEY
+endpoint='https://copa.codyssey.kr/v1/chat/completions'
+python3 -B "$helper" commit --safe-mode --send --endpoint "$endpoint" --model gpt-5.4-mini
+python3 -B "$helper" pr --why '빈 이름이 그대로 인사말에 들어감' --requirements '기존 인사 문구 유지' \
+  --safe-mode --send --endpoint "$endpoint" --model gpt-5.4-mini
+unset AI_API_KEY
+```
+
+**3. 실제 출력.** 표준 오류의 진행 표시는 줄였다. 모델 응답이라 다시 실행하면 문구가 달라질 수 있다.
+
+```text
+[Git] 변경 1개 중 1개 포함 · diff 10줄
+  M  greet.py
+[INFO] AI API 호출: 1회
+--- Commit Message ---
+greet.py 입력 검증 추가
+
+- greet(name)에서 이름 앞뒤 공백을 제거한 뒤, 비어 있으면 ValueError("이름을 입력하세요")를 발생시키도록 변경함
+- 기존 인사 문자열은 그대로 유지함
+```
+
+```text
+[INFO] AI API 호출: 1회
+--- PR Title ---
+빈 이름 입력 시 예외 처리 추가
+
+--- PR Body ---
+## Why
+- 빈 이름이 그대로 인사말에 들어감
+
+## What
+- staged: greet.py에서 이름을 strip한 뒤 비어 있으면 ValueError("이름을 입력하세요")를 발생시키도록 변경
+- staged: 기존 인사 문구는 그대로 유지하면서 유효한 이름만 인사말에 사용
+
+## How to Test
+- greet.py에 대해 이름이 공백인 경우와 정상 이름인 경우를 각각 호출해 동작을 확인
+- 기존 인사 문구가 변경되지 않았는지 문자열 결과를 비교해 검증
+```
+
+**4. 원문 기준과 대조**
+
+| 확인 항목 | 기준 | 결과 |
+| --- | --- | --- |
+| 커밋 제목 | 1줄, 50자 권장·최대 72자 | 17자 1줄 |
+| 커밋 본문 | 변경 파일 언급 또는 핵심 변경 1~2개 불릿 | `greet.py` 언급, 불릿 2개 |
+| PR 제목 | 1줄, 최대 80자 | 18자 1줄 |
+| PR 본문 | Why·What·How to Test 헤더와 각 1개 이상 불릿 | 불릿 1·2·2개 |
+| 호출 횟수 | 명령당 1회 권장 | 각 1회 |
+| 매개변수 | 기본 `temperature 0.2`, `max_tokens 800` | 서버가 그대로 받음 |
+| 키 없이 `--send` | 원인 포함 오류 | `[오류] AI_API_KEY 환경변수가 없거나 유효하지 않습니다.`, 호출 0회 |
+| 변경 없는 저장소 | 안내 후 종료 | `변경 사항이 없습니다.`, 호출 0회 |
