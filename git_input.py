@@ -13,6 +13,7 @@ PRIVATE_PATH = re.compile(
     r"|\.(?:pem|p12|pfx|key|kdbx|sqlite|db|jks|ovpn)$"
 )
 PRIVATE_BLOCK = re.compile(r"-----\s*(?:BEGIN|END) [^-]*PRIVATE KEY-----", re.I)
+# re.compile로 패턴을 한 번 준비해 여러 줄에 재사용한다. 비밀번호 대입문은 값의 끝을 알기 어려워 줄 전체를 가린다.
 SECRET_LINE = re.compile(
     r"(?i)(?:api[-_ ]?key|access[-_ ]?key|authorization|password|passwd|pwd|"
     r"secret|token|cookie|private[-_ ]?key)[\"']?\s*[:=]|"
@@ -56,6 +57,8 @@ def run_git(*args):
                GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
     command = ["git", "--no-pager", *args]
     try:
+        # subprocess.run은 Git이 끝날 때까지 기다린다. 인자를 목록으로 넘겨 파일명이 셸 명령으로 해석되지 않게 한다.
+        # check=True이면 종료 코드가 0이 아닐 때 예외가 나므로 조회 실패를 빈 변경 목록과 구별할 수 있다.
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                 stdin=subprocess.DEVNULL, env=env, timeout=15, check=True)
     except FileNotFoundError:

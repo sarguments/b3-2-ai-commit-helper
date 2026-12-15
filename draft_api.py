@@ -77,6 +77,7 @@ def generate(target, body, key):
     headers = {"Content-Type": "application/json", "Authorization": "Bearer " + key}
     connection = http.client.HTTPSConnection(host, port, timeout=20)
     try:
+        # 인증 키는 헤더에, 모델 설정과 정리한 변경 내용은 JSON 본문에 담아 한 번만 전송한다.
         connection.request("POST", path, body=body, headers=headers)
         response = connection.getresponse()
         if response.status != 200:
@@ -96,6 +97,7 @@ def generate(target, body, key):
         connection.close()
     # 잘렸거나 형식이 다른 응답은 초안으로 출력하지 않는다
     try:
+        # 바깥 JSON은 서버 응답이고, message.content 안에는 모델이 작성한 JSON 문자열이 한 번 더 들어 있다.
         choice = json.loads(raw.decode("utf-8"))["choices"][0]
         if choice.get("finish_reason") not in (None, "stop"):
             raise ValueError()
